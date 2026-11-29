@@ -131,9 +131,14 @@ class AdmissionTests(unittest.TestCase):
 
     def test_twenty_ip_admissions_then_429_with_no_more_metadata_or_worker_calls(self):
         app, s3, _, heavy = self.fixture()
+        now = [1000]
+        app.clock = app.rate.clock = lambda: now[0]
         with import_guard():
             for _ in range(20):
+                # One inspection may start per 30-second window, so space the starts
+                # out; all twenty stay inside the same one-hour per-IP window.
                 self.assertEqual(self.call(app, event({"sample_id": "flat"}))["statusCode"], 200)
+                now[0] += 30
             before = list(s3.reads)
             self.assertEqual(self.call(app, event({"sample_id": "flat"}))["statusCode"], 429)
         self.assertEqual(len(heavy.calls), 20)
