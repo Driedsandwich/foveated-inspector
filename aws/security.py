@@ -13,6 +13,10 @@ class RateLimitExceeded(Exception):
     pass
 
 
+class Forbidden(Exception):
+    pass
+
+
 class ServiceUnavailable(Exception):
     pass
 
