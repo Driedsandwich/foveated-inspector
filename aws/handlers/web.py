@@ -18,7 +18,7 @@ import time
 import uuid
 
 from aws.image_validation import MAX_BYTES, ValidationError, validate_image_header
-from aws.security import (RateLimiter, RateLimitExceeded, ServiceUnavailable,
+from aws.security import (Forbidden, RateLimiter, RateLimitExceeded, ServiceUnavailable,
                           digest, inspection_options, parse_body)
 
 _APP = None
@@ -60,6 +60,24 @@ def request_options(event: dict, prefix="x132/") -> dict | None:
     if not isinstance(raw_headers, dict):
         raise ValidationError("Invalid request headers.")
     headers = {str(key).lower(): value for key, value in raw_headers.items()}
+    context = event.get("requestContext", {})
+    domain = context.get("domainName") if isinstance(context, dict) else None
+    host = domain if isinstance(domain, str) and domain else headers.get("host")
+    expected_origin = "https://" + host if isinstance(host, str) and host else None
+    if "sec-fetch-site" in headers:
+        site = headers["sec-fetch-site"]
+        if not isinstance(site, str) or site.strip().lower() not in ("same-origin", "none"):
+            raise Forbidden("Cross-site request rejected.")
+    if "origin" in headers:
+        origin = headers["origin"]
+        if (not isinstance(origin, str) or expected_origin is None
+                or origin.lower() != expected_origin.lower()):
+            raise Forbidden("Cross-site request rejected.")
+    if method == "POST" and "content-type" in headers:
+        content_type = headers["content-type"]
+        if (not isinstance(content_type, str)
+                or content_type.split(";", 1)[0].strip().lower() != "application/json"):
+            raise ValidationError("Content-Type must be application/json.")
     result = {"method": method, "path": path, "ip": ip, "headers": headers}
     if method == "GET":
         if event.get("body"):
@@ -247,6 +265,7 @@ class WebApplication:
         if method == "POST" and path == "/api/inspect":
             body = options["body"]
             self.rate.admit(ip, "inspect")
+            self.rate.consume("global", "burst-inspect", limit=1, period=30)
             if self._remaining(context) < 12000:
                 raise ServiceUnavailable("Insufficient time remains to start inspection.")
             ident = uuid.uuid4().hex
@@ -313,6 +332,8 @@ def handler(event, context=None):
         return _APP.dispatch(event, context)
     except ValidationError as exc:
         return response(400, {"error": str(exc)})
+    except Forbidden as exc:
+        return response(403, {"error": str(exc)})
     except RateLimitExceeded as exc:
         return response(429, {"error": str(exc)})
     except ServiceUnavailable as exc:
