@@ -51,6 +51,18 @@ class UIContractTests(unittest.TestCase):
         for ident in ("view", "run", "budget", "detector", "sample", "reviews", "report", "status"):
             self.assertIn(ident, page.ids)
 
+    def test_a_new_or_failed_run_clears_the_previous_result(self):
+        text = (Path(__file__).resolve().parents[1]/"aws/static/index.html").read_text()
+        run = text[text.index("$('run').onclick"):]
+        run = run[:run.index("finally")]
+        self.assertLess(run.index("clearInspection()"), run.index("fetch(") if "fetch(" in run else run.index("api("))
+        self.assertIn("catch(e){clearInspection();", run)
+        clear = text[text.index("function clearInspection()"):]
+        clear = clear[:clear.index("\nfunction ")]
+        for ident in ("view", "placeholder", "step", "play", "reason", "meter", "meter-text", "cost-details",
+                      "downloads", "confirmed-findings", "candidate-findings", "reviews", "report"):
+            self.assertIn(f"'{ident}'", clear)
+
     def test_evidence_states_and_snapshot_replay_are_explicit(self):
         text = (Path(__file__).resolve().parents[1]/"aws/static/index.html").read_text()
         for marker in ("coarse_candidates", "record_candidate", "clear_candidates",

@@ -139,7 +139,8 @@ def resized_truth(bench: Path, entry: dict, shape: tuple[int, int]) -> tuple[np.
                 defect["source_visible_at"] = original["visible_at"]
                 parameters = defect.get("params", defect.get("parameters", {}))
                 width = float(parameters.get("nominal_width_px", defect.get("mean_width_px", 0)))
-                defect["visible_at"] = 1.0
+                # "none": resizing left it below the criterion at every scale, full resolution included.
+                defect["visible_at"] = "none"
                 for scale in (0.25, 0.5, 1.0):
                     visible = width * scale >= 0.8 if defect["kind"] == "crack" else xs.size * scale**2 >= 40
                     if visible:
