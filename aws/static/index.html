@@ -91,12 +91,13 @@ function draw(){
   $('reason').textContent=last?`Step ${last.step}: ${last.reason}`:'Overview pending.';
 }
 function replay(){if(state.playing){stop();return;}if(Number($('step').value)>=Number($('step').max))$('step').value=0;state.playing=true;$('play').textContent='Pause replay';$('play').setAttribute('aria-pressed','true');let last=0;function tick(t){if(!state.playing)return;if(t-last>160){last=t;$('step').value=Number($('step').value)+1;draw();if(Number($('step').value)>=Number($('step').max)){stop();return;}}state.frame=requestAnimationFrame(tick);}state.frame=requestAnimationFrame(tick);}
+const emptyText=Object.fromEntries(['confirmed-findings','candidate-findings','reviews','report'].map(id=>[id,$(id).innerHTML]));
 function clearInspection(){
   stop();state.trace=state.result=state.image=null;
   $('view').hidden=true;$('placeholder').hidden=false;$('step').max=$('step').value=0;$('step').disabled=$('play').disabled=true;$('step-label').textContent='0 / 0';$('reason').textContent='No inspection yet.';
   $('meter-text').textContent='—';$('meter').setAttribute('aria-valuenow','0');$('meter').firstElementChild.style.width='0';
   $('cost-details').textContent='Total includes fine inspection, overview, and sampled calibration.';$('downloads').hidden=true;$('trace-link').removeAttribute('href');$('overlay-link').removeAttribute('href');
-  for(const id of ['confirmed-findings','candidate-findings','reviews','report'])$(id).replaceChildren();
+  for(const [id,html] of Object.entries(emptyText))$(id).innerHTML=html;
 }
 function findingList(container,title,items,empty){
   const heading=document.createElement('h3');heading.textContent=`${title} (${items.length})`;container.append(heading);

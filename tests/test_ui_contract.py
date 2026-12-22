@@ -57,11 +57,12 @@ class UIContractTests(unittest.TestCase):
         run = run[:run.index("finally")]
         self.assertLess(run.index("clearInspection()"), run.index("fetch(") if "fetch(" in run else run.index("api("))
         self.assertIn("catch(e){clearInspection();", run)
-        clear = text[text.index("function clearInspection()"):]
-        clear = clear[:clear.index("\nfunction ")]
+        clear = text[text.index("const emptyText"):]
+        clear = clear[:clear.index("\nfunction findingList")]
         for ident in ("view", "placeholder", "step", "play", "reason", "meter", "meter-text", "cost-details",
                       "downloads", "confirmed-findings", "candidate-findings", "reviews", "report"):
             self.assertIn(f"'{ident}'", clear)
+            self.assertIn(f'id="{ident}"', text)
 
     def test_evidence_states_and_snapshot_replay_are_explicit(self):
         text = (Path(__file__).resolve().parents[1]/"aws/static/index.html").read_text()
