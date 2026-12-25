@@ -1,7 +1,7 @@
 # Foveated Inspector
 
 **Budget-aware active visual inspection with OpenCV 5 on AWS.**
-An inspection agent that looks at a very large surface photo the way a human inspector does: glance at the whole thing, zoom only where the evidence says to, follow a crack into the next tile, confirm at full resolution, and hand anything uncertain to a person — instead of analysing every pixel at full resolution. The name comes from the fovea of the eye, which sees sharply only at the centre of gaze.
+An inspection agent that looks at a very large surface photo the way a human inspector does: glance at the whole thing, zoom only where the evidence says to, follow a crack into the next tile, confirm at full resolution, and hand what is still ambiguous at full resolution to a person — instead of analysing every pixel at full resolution. The name comes from the fovea of the eye, which sees sharply only at the centre of gaze.
 
 Entry for the *OpenCV AI Competition 2026, powered by AWS* (Agentic Vision path). Team: Driedsandwich (solo).
 
@@ -68,15 +68,15 @@ python -m venv .venv && .venv/bin/pip install opencv-contrib-python-headless==5.
 bash aws/build_layer.sh --arch all --glibc 2.28        # Lambda layers (Linux wheels, no Docker)
 .venv/bin/python aws/deploy.py --bench-only --execute   # private benchmark worker
 # then follow docs/REPRODUCE.md: upload surfaces → generate → features → fit → hard negatives → refit → tune (dev) → eval (test)
-.venv/bin/python aws/deploy.py --execute --model-dir <models> --samples-manifest aws/samples.example.json
+X132_POLICY_CONFIG_FILE=artifacts/v8-tune/merged/config.json .venv/bin/python aws/deploy.py --execute --model-dir artifacts/v6-refit/shard_0000/models --samples-manifest aws/samples.example.json
 .venv/bin/python aws/teardown.py --execute              # deletes resources recorded in aws/state.json after per-type ownership checks; versioned buckets are left for manual review
 ```
 
 ## Responsible use and limits
 
-- This is a triage aid, not a safety certification. Uncertain areas go to a human; the trace shows exactly which parts of the image were never examined at full resolution.
+- This is a triage aid, not a safety certification. Areas still ambiguous after a full-resolution look go to a human-review queue; candidates left unconfirmed when the inspection stops are listed separately and are not in that queue, so check both lists; the trace shows exactly which parts of the image were never examined at full resolution.
 - The benchmark defects are synthetic on real photographed backgrounds; evidence on real defects is limited to the patch-level check and qualitative runs on real cracked surfaces.
-- The public demo is rate-limited and capped per day; S3 lifecycle rules expire a raw upload after 1 day, and the inspected copy and its results after 14 days. No people or personal data are involved.
+- The public demo is rate-limited and capped per day; S3 lifecycle rules expire a raw upload after 1 day, and the inspected copy and its results after 14 days. Our benchmark and demo samples contain no people or personal data; please do not upload images of people or personal information to the demo.
 
 ## AI disclosure
 
